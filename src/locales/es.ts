@@ -321,6 +321,27 @@ export const es: TranslationDict = {
     continueApple: 'Continuar con Apple',
     appleDisabledHint: 'Disponible al activar las credenciales de Apple Developer.',
     providerNotEnabled: 'Activar en Supabase → Authentication → Providers',
+    tabSignIn: 'Iniciar sesión',
+    tabSignUp: 'Crear cuenta',
+    nameLabel: 'Nombre de jugador',
+    namePlaceholder: 'Alex',
+    passwordLabel: 'Contraseña',
+    passwordPlaceholder: 'Mínimo 6 caracteres',
+    signInButton: 'Iniciar sesión',
+    signUpButton: 'Crear cuenta',
+    magicLinkToggle: 'O entrar con enlace mágico',
+    backToPassword: 'Volver a correo y contraseña',
+    checkInboxConfirm:
+      '¡Cuenta creada! Haz clic en el enlace enviado a {email} para confirmar (o desactiva «Confirm email» en Supabase para entrar al instante).',
+    magicLinkSent:
+      'Enlace de acceso enviado a {email}. Haz clic en el enlace del correo (o introduce el código si aparece).',
+    oauthHint:
+      'Google y Apple aparecerán automáticamente al activarlos en Supabase Auth.',
+    errorInvalidCreds: 'Correo o contraseña incorrectos.',
+    errorEmailNotConfirmed:
+      'Correo aún no confirmado: haz clic en el enlace recibido.',
+    errorRateLimit:
+      'Límite de correos de Supabase alcanzado (2/hora en plan gratuito). Inténtalo más tarde o desactiva «Confirm email» en Supabase.',
     or: 'o',
     emailLabel: 'Entrar con correo',
     emailPlaceholder: 'tu@ejemplo.com',

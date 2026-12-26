@@ -321,6 +321,27 @@ export const en: TranslationDict = {
     continueApple: 'Continue with Apple',
     appleDisabledHint: 'Available once Apple Developer credentials are enabled.',
     providerNotEnabled: 'Enable in Supabase → Authentication → Providers',
+    tabSignIn: 'Sign in',
+    tabSignUp: 'Create account',
+    nameLabel: 'Display name',
+    namePlaceholder: 'Alex',
+    passwordLabel: 'Password',
+    passwordPlaceholder: 'At least 6 characters',
+    signInButton: 'Sign in',
+    signUpButton: 'Create account',
+    magicLinkToggle: 'Or sign in with a magic link',
+    backToPassword: 'Back to email & password',
+    checkInboxConfirm:
+      'Account created! Click the confirmation link sent to {email} (or disable "Confirm email" in Supabase for instant sign-in).',
+    magicLinkSent:
+      'Sign-in link sent to {email}. Click the link in your inbox (or enter the code if shown).',
+    oauthHint:
+      'Google and Apple appear automatically once enabled in Supabase Auth.',
+    errorInvalidCreds: 'Incorrect email or password.',
+    errorEmailNotConfirmed:
+      'Email address not confirmed yet: click the link in your inbox.',
+    errorRateLimit:
+      'Supabase email rate limit reached (2/hour on the free plan). Try again later or disable "Confirm email" in Supabase.',
     or: 'or',
     emailLabel: 'Sign in with email',
     emailPlaceholder: 'you@example.com',

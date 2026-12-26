@@ -319,6 +319,27 @@ export const fr = {
     continueApple: 'Continuer avec Apple',
     appleDisabledHint: 'Disponible après activation des identifiants Apple Developer.',
     providerNotEnabled: 'À activer dans Supabase → Authentication → Providers',
+    tabSignIn: 'Se connecter',
+    tabSignUp: 'Créer un compte',
+    nameLabel: 'Pseudonyme',
+    namePlaceholder: 'Alex',
+    passwordLabel: 'Mot de passe',
+    passwordPlaceholder: '6 caractères minimum',
+    signInButton: 'Se connecter',
+    signUpButton: 'Créer mon compte',
+    magicLinkToggle: 'Ou se connecter sans mot de passe (lien magique)',
+    backToPassword: 'Revenir à e-mail + mot de passe',
+    checkInboxConfirm:
+      'Compte créé ! Clique sur le lien reçu par e-mail à {email} pour confirmer (ou désactive « Confirm email » dans Supabase pour une connexion immédiate).',
+    magicLinkSent:
+      'Lien de connexion envoyé à {email}. Clique sur le lien dans ta boîte mail (ou saisis le code s’il apparaît).',
+    oauthHint:
+      'Google et Apple apparaîtront automatiquement dès leur activation dans Supabase Auth.',
+    errorInvalidCreds: 'E-mail ou mot de passe incorrect.',
+    errorEmailNotConfirmed:
+      'Adresse e-mail non confirmée : clique sur le lien reçu par e-mail.',
+    errorRateLimit:
+      'Limite d’envoi d’e-mails Supabase atteinte (2/heure sur le plan gratuit). Réessaie plus tard ou désactive « Confirm email » dans Supabase.',
     or: 'ou',
     emailLabel: 'Connexion par e-mail',
     emailPlaceholder: 'vous@exemple.com',
