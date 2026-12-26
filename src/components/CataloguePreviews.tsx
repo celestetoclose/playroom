@@ -1,4 +1,6 @@
 import type { GameId } from '../types/playroom';
+import { ChessPiece } from './ChessPiece';
+import type { ChessColor, ChessPieceSymbol } from '../games/chessEngine';
 
 const BLOCK_PREVIEW: [number, number][] = [
   [0, 1], [1, 1], [1, 2],
@@ -164,11 +166,11 @@ export function MemoryPreview() {
 }
 
 export function ChessPreview() {
-  const squares = [
-    ['♜', '', '♛', ''],
-    ['', '♟', '', '♟'],
-    ['♙', '', '♘', ''],
-    ['', '♔', '', '♖'],
+  const squares: ({ c: ChessColor; t: ChessPieceSymbol } | null)[][] = [
+    [{ c: 'b', t: 'r' }, null, { c: 'b', t: 'q' }, null],
+    [null, { c: 'b', t: 'p' }, null, { c: 'b', t: 'p' }],
+    [{ c: 'w', t: 'p' }, null, { c: 'w', t: 'n' }, null],
+    [null, { c: 'w', t: 'k' }, null, { c: 'w', t: 'r' }],
   ];
   return (
     <div
@@ -179,11 +181,13 @@ export function ChessPreview() {
         row.map((piece, c) => (
           <div
             key={`${r}-${c}`}
-            className={`flex h-9 w-9 items-center justify-center text-base ${
-              (r + c) % 2 === 0 ? 'bg-[#2B2B34]' : 'bg-[#17171D]'
-            } ${r >= 2 ? 'text-white' : 'text-dark-tertiary'}`}
+            className={`flex h-9 w-9 items-center justify-center ${
+              (r + c) % 2 === 0 ? 'bg-[#383844]' : 'bg-[#1F1F27]'
+            }`}
           >
-            {piece}
+            {piece ? (
+              <ChessPiece color={piece.c} type={piece.t} className="h-7 w-7" />
+            ) : null}
           </div>
         )),
       )}

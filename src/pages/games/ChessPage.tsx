@@ -18,10 +18,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { GameShell } from '../../components/GameShell';
 import { PauseModal } from '../../components/GameModals';
+import { ChessPiece } from '../../components/ChessPiece';
 import { usePlayroom } from '../../context/PlayroomContext';
 import {
   buildChessHistory,
-  CHESS_UNICODE,
   chooseChessAiMove,
   getCapturedPieces,
   getChessOutcome,
@@ -580,9 +580,9 @@ export function ChessPage() {
                   ) : null}
                 </div>
                 {topCaptured.length > 0 ? (
-                  <div className="mt-0.5 flex flex-wrap items-center gap-0.5 text-sm leading-none text-dark-on-surface-variant">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-0.5 leading-none">
                     {topCaptured.map((p, idx) => (
-                      <span key={idx}>{CHESS_UNICODE[bottomColor][p]}</span>
+                      <ChessPiece key={idx} color={bottomColor} type={p} className="h-4 w-4" />
                     ))}
                     {topAdvantage > 0 ? (
                       <span className="ml-1 font-mono text-[11px] font-semibold text-dark-tertiary">
@@ -631,15 +631,11 @@ export function ChessPage() {
                       className={`relative flex aspect-square items-center justify-center transition-colors ${bg}`}
                     >
                       {piece ? (
-                        <span
-                          className={`text-[30px] leading-none sm:text-[38px] ${
-                            piece.color === 'w'
-                              ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
-                              : 'text-[#09090B] drop-shadow-[0_0_2.5px_rgba(255,255,255,0.9)]'
-                          }`}
-                        >
-                          {CHESS_UNICODE[piece.color][piece.type]}
-                        </span>
+                        <ChessPiece
+                          color={piece.color}
+                          type={piece.type}
+                          className="h-[82%] w-[82%]"
+                        />
                       ) : null}
 
                       {isLegal ? (
@@ -668,9 +664,9 @@ export function ChessPage() {
                   </span>
                 </div>
                 {bottomCaptured.length > 0 ? (
-                  <div className="mt-0.5 flex flex-wrap items-center gap-0.5 text-sm leading-none text-dark-on-surface-variant">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-0.5 leading-none">
                     {bottomCaptured.map((p, idx) => (
-                      <span key={idx}>{CHESS_UNICODE[topColor][p]}</span>
+                      <ChessPiece key={idx} color={topColor} type={p} className="h-4 w-4" />
                     ))}
                     {bottomAdvantage > 0 ? (
                       <span className="ml-1 font-mono text-[11px] font-semibold text-dark-tertiary">
@@ -873,9 +869,9 @@ export function ChessPage() {
                   key={p}
                   type="button"
                   onClick={() => executeMove(pendingPromo.from, pendingPromo.to, p)}
-                  className="flex h-14 w-14 items-center justify-center rounded-xl border border-dark-outline-variant bg-dark-surface-container text-3xl text-white hover:border-dark-primary"
+                  className="flex h-14 w-14 items-center justify-center rounded-xl border border-dark-outline-variant bg-dark-surface-container hover:border-dark-primary"
                 >
-                  {CHESS_UNICODE[myColor][p]}
+                  <ChessPiece color={myColor} type={p} className="h-10 w-10" />
                 </button>
               ))}
             </div>
