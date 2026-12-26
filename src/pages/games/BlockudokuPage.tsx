@@ -59,6 +59,19 @@ function getBoardInnerRect(el: HTMLElement): InnerRect {
   return { left, top, right: left + width, bottom: top + height, width, height };
 }
 
+function clampAnchorToBoard(
+  shape: BlockShape,
+  row: number,
+  col: number,
+): [number, number] {
+  const maxR = Math.max(0, 9 - shape.length);
+  const maxC = Math.max(0, 9 - shape[0].length);
+  return [
+    Math.min(maxR, Math.max(0, row)),
+    Math.min(maxC, Math.max(0, col)),
+  ];
+}
+
 function computeSnappedAnchor(
   board: number[][],
   shape: BlockShape,
@@ -78,12 +91,11 @@ function computeSnappedAnchor(
   const rawC = (topLeftX - boardRect.left) / cellSize;
 
   // Reject if far outside the board
-  if (rawR < -2 || rawR > 9.5 || rawC < -2 || rawC > 9.5) {
+  if (rawR < -1.5 || rawR > 9 - rows + 1.5 || rawC < -1.5 || rawC > 9 - cols + 1.5) {
     return null;
   }
 
-  const baseR = Math.round(rawR);
-  const baseC = Math.round(rawC);
+  const [baseR, baseC] = clampAnchorToBoard(shape, Math.round(rawR), Math.round(rawC));
 
   if (canPlaceShape(board, shape, baseR, baseC)) {
     return [baseR, baseC];
@@ -105,19 +117,7 @@ function computeSnappedAnchor(
       }
     }
   }
-  if (best) return best;
-
-  // If over the board but invalid, return clamped base so user sees invalid red preview
-  if (
-    centerX >= boardRect.left - cellSize * 0.5 &&
-    centerX <= boardRect.right + cellSize * 0.5 &&
-    centerY >= boardRect.top - cellSize * 0.5 &&
-    centerY <= boardRect.bottom + cellSize * 0.5
-  ) {
-    return [baseR, baseC];
-  }
-
-  return null;
+  return best;
 }
 
 export function BlockudokuPage() {
@@ -473,24 +473,21 @@ export function BlockudokuPage() {
     if (!activeAnchor || !activePiece || activePiece.used) {
       return { cells, clearCells, valid: false };
     }
-    const [hr, hc] = activeAnchor;
+    const [hr, hc] = clampAnchorToBoard(activePiece.shape, activeAnchor[0], activeAnchor[1]);
     const valid = canPlaceShape(state.board, activePiece.shape, hr, hc);
+    if (!valid) {
+      return { cells, clearCells, valid: false };
+    }
     for (let r = 0; r < activePiece.shape.length; r++) {
       for (let c = 0; c < activePiece.shape[r].length; c++) {
         if (activePiece.shape[r][c]) {
-          const br = hr + r;
-          const bc = hc + c;
-          if (br >= 0 && br < 9 && bc >= 0 && bc < 9) {
-            cells.add(`${br},${bc}`);
-          }
+          cells.add(`${hr + r},${hc + c}`);
         }
       }
     }
-    if (valid) {
-      const willClear = getClearPreviewCells(state.board, activePiece.shape, hr, hc);
-      for (const k of willClear) clearCells.add(k);
-    }
-    return { cells, clearCells, valid };
+    const willClear = getClearPreviewCells(state.board, activePiece.shape, hr, hc);
+    for (const k of willClear) clearCells.add(k);
+    return { cells, clearCells, valid: true };
   }, [activeAnchor, activePiece, state.board]);
 
   const pieceFits = useMemo(
@@ -581,9 +578,7 @@ export function BlockudokuPage() {
                 cellStyle =
                   'bg-indigo-400 border border-indigo-200/40 shadow-[inset_0_-2px_0_rgba(0,0,0,0.28)]';
               } else if (inPreview) {
-                cellStyle = previewInfo.valid
-                  ? 'bg-indigo-400/50 border border-indigo-300/70'
-                  : 'bg-red-500/45 border border-red-400/60';
+                cellStyle = 'bg-indigo-400/50 border border-indigo-300/70';
               }
 
               return (
@@ -595,7 +590,10 @@ export function BlockudokuPage() {
                     if (!dragState) setHoverCell([r, c]);
                   }}
                   onClick={() => {
-                    if (!dragState) handlePlace(r, c);
+                    if (!dragState && activePiece && !activePiece.used) {
+                      const [cr, cc] = clampAnchorToBoard(activePiece.shape, r, c);
+                      handlePlace(cr, cc);
+                    }
                   }}
                   className={`aspect-square rounded-[5px] transition-colors duration-100 ${gapRight} ${gapBottom} ${cellStyle} ${
                     justCleared ? 'anim-cell-clear' : ''
