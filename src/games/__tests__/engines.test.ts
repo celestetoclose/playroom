@@ -46,6 +46,8 @@ import {
   flipMemoryCard,
   resolveMemoryMismatch,
 } from '../memory';
+import { Chess } from 'chess.js';
+import { chooseChessAiMove, getChessOutcome } from '../chessEngine';
 
 describe('PRNG & Daily & Scoring', () => {
   it('produces identical sequences for the same seed', () => {
@@ -316,5 +318,24 @@ describe('Memory engine', () => {
     expect(s2.state.flipped).toHaveLength(2);
     const s3 = resolveMemoryMismatch(s2.state);
     expect(s3.flipped).toHaveLength(0);
+  });
+});
+
+describe('Chess engine & AI', () => {
+  it('picks a legal AI move and detects checkmate', () => {
+    const startFen = new Chess().fen();
+    const move = chooseChessAiMove(startFen, 2);
+    expect(move).not.toBeNull();
+
+    // Fool's mate position
+    const mate = new Chess();
+    mate.move('f3');
+    mate.move('e5');
+    mate.move('g4');
+    mate.move('Qh4');
+    const out = getChessOutcome(mate);
+    expect(out.finished).toBe(true);
+    expect(out.winner).toBe('b');
+    expect(out.reason).toBe('checkmate');
   });
 });

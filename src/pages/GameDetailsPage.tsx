@@ -9,7 +9,7 @@ import { aggregateBestAcrossModes } from '../lib/scoring';
 import { hasSavedGame } from '../lib/storage';
 import { GAMES_META, type GameId, type GameMode } from '../types/playroom';
 
-const VALID_GAMES: GameId[] = ['blockudoku', 'solitaire', '2048', 'sudoku', 'memory'];
+const VALID_GAMES: GameId[] = ['blockudoku', 'solitaire', '2048', 'sudoku', 'memory', 'chess'];
 
 export function GameDetailsPage() {
   const { gameId: rawId } = useParams<{ gameId: string }>();

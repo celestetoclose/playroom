@@ -163,6 +163,34 @@ export function MemoryPreview() {
   );
 }
 
+export function ChessPreview() {
+  const squares = [
+    ['♜', '', '♛', ''],
+    ['', '♟', '', '♟'],
+    ['♙', '', '♘', ''],
+    ['', '♔', '', '♖'],
+  ];
+  return (
+    <div
+      className="grid w-fit grid-cols-4 overflow-hidden rounded-lg border border-dark-outline-variant"
+      aria-hidden="true"
+    >
+      {squares.flatMap((row, r) =>
+        row.map((piece, c) => (
+          <div
+            key={`${r}-${c}`}
+            className={`flex h-9 w-9 items-center justify-center text-base ${
+              (r + c) % 2 === 0 ? 'bg-[#2B2B34]' : 'bg-[#17171D]'
+            } ${r >= 2 ? 'text-white' : 'text-dark-tertiary'}`}
+          >
+            {piece}
+          </div>
+        )),
+      )}
+    </div>
+  );
+}
+
 export function GamePreviewById({ gameId }: { gameId: GameId }) {
   switch (gameId) {
     case 'blockudoku':
@@ -175,5 +203,7 @@ export function GamePreviewById({ gameId }: { gameId: GameId }) {
       return <SudokuPreview />;
     case 'memory':
       return <MemoryPreview />;
+    case 'chess':
+      return <ChessPreview />;
   }
 }

@@ -2,6 +2,7 @@ import { Check, Flame, Link2, Play, Swords, User } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
+import { FriendsCard } from '../components/FriendsCard';
 import { usePlayroom } from '../context/PlayroomContext';
 import {
   getDailyChallenge,
@@ -282,6 +283,9 @@ export function LeaguePage() {
             </button>
           </div>
         </section>
+
+        {/* Explicit Friends section */}
+        <FriendsCard />
 
         {/* Bottom 2 columns: Duels & Weekly leaderboard */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

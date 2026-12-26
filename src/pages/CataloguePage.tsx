@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import {
   BlockudokuPreview,
+  ChessPreview,
   Game2048Preview,
   MemoryPreview,
   SolitairePreview,
@@ -273,6 +274,44 @@ export function CataloguePage() {
                   <span className="font-mono font-medium tabular-nums text-dark-on-surface">
                     {getBestText('memory')}
                   </span>
+                </div>
+              </Link>
+            ) : null}
+
+            {filteredGames.includes('chess') ? (
+              <Link
+                to="/games/chess"
+                className="group flex flex-col justify-between gap-6 rounded-[20px] border border-dark-outline-variant bg-dark-surface-low p-6 transition-colors hover:border-dark-outline md:col-span-2 lg:col-span-3 lg:flex-row lg:items-center lg:p-7"
+              >
+                <div className="flex flex-1 flex-col justify-between gap-5 lg:self-stretch">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-mono text-xs uppercase tracking-widest text-dark-on-surface-variant">
+                        {GAMES_META.chess.index} · {t.games.chess.category}
+                      </p>
+                      <span className="rounded-full bg-dark-tertiary/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-dark-tertiary">
+                        {t.games.chess.online}
+                      </span>
+                    </div>
+                    <h2 className="mt-2 font-display text-3xl tracking-wide text-dark-on-surface">
+                      {t.games.chess.title}
+                    </h2>
+                    <p className="mt-2 max-w-md text-sm text-dark-on-surface-variant">
+                      {t.games.chess.shortDesc}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-dark-outline-variant pt-4 text-sm">
+                    <span className="font-mono text-xs text-dark-on-surface-variant">
+                      {t.games.chess.tc5} · {t.games.chess.tc10} · {t.games.chess.ai}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-dark-on-surface">
+                      {t.catalogue.play}
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                </div>
+                <div className="flex justify-center">
+                  <ChessPreview />
                 </div>
               </Link>
             ) : null}

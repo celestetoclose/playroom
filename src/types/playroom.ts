@@ -1,4 +1,4 @@
-export type GameId = 'blockudoku' | 'solitaire' | '2048' | 'sudoku' | 'memory';
+export type GameId = 'blockudoku' | 'solitaire' | '2048' | 'sudoku' | 'memory' | 'chess';
 
 export type Locale = 'fr' | 'en' | 'es';
 
@@ -7,12 +7,14 @@ export type Division = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
 export type SudokuDifficulty = 'easy' | 'medium' | 'hard';
 export type SolitaireDrawMode = 'draw1' | 'draw3';
 export type MemoryGridSize = '4' | '6';
+export type ChessMode = 'ai' | 'online';
 
 export type GameMode =
   | 'classic'
   | SolitaireDrawMode
   | SudokuDifficulty
-  | MemoryGridSize;
+  | MemoryGridSize
+  | ChessMode;
 
 export interface GameMeta {
   id: GameId;
@@ -28,6 +30,7 @@ export const GAME_ORDER: GameId[] = [
   '2048',
   'sudoku',
   'memory',
+  'chess',
 ];
 
 export const GAMES_META: Record<GameId, GameMeta> = {
@@ -63,6 +66,13 @@ export const GAMES_META: Record<GameId, GameMeta> = {
     defaultMode: '4',
     modes: ['4', '6'],
     metricKind: 'moves',
+  },
+  chess: {
+    id: 'chess',
+    index: '06',
+    defaultMode: 'online',
+    modes: ['online', 'ai'],
+    metricKind: 'score',
   },
 };
 
@@ -175,4 +185,46 @@ export interface SyncQueueItem {
   payload: Record<string, unknown>;
   createdAt: string;
   attempts: number;
+}
+
+export interface FriendSummary {
+  userId: string;
+  displayName: string;
+  initials: string;
+  friendCode: string;
+  currentStreak: number;
+}
+
+export interface FriendRequestItem {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderInitials: string;
+  receiverId: string;
+  receiverName: string;
+  receiverInitials: string;
+  status: 'pending' | 'accepted' | 'declined';
+  createdAt: string;
+}
+
+export interface ChessMatchRecord {
+  code: string;
+  whiteId: string | null;
+  whiteName: string;
+  blackId: string | null;
+  blackName: string | null;
+  fen: string;
+  pgn: string;
+  turn: 'w' | 'b';
+  timeControlSec: number;
+  whiteTimeMs: number;
+  blackTimeMs: number;
+  lastMoveAt: string | null;
+  lastMoveUci: string | null;
+  isPublicQueue: boolean;
+  status: 'waiting' | 'playing' | 'finished';
+  winner: 'w' | 'b' | 'draw' | null;
+  endReason: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

@@ -12,6 +12,7 @@ import { SolitairePage } from './pages/games/SolitairePage';
 import { Game2048Page } from './pages/games/Game2048Page';
 import { SudokuPage } from './pages/games/SudokuPage';
 import { MemoryPage } from './pages/games/MemoryPage';
+import { ChessPage } from './pages/games/ChessPage';
 
 export function App() {
   return (
@@ -25,6 +26,8 @@ export function App() {
           <Route path="/play/2048" element={<Game2048Page />} />
           <Route path="/play/sudoku" element={<SudokuPage />} />
           <Route path="/play/memory" element={<MemoryPage />} />
+          <Route path="/play/chess" element={<ChessPage />} />
+          <Route path="/chess/:code" element={<ChessPage />} />
           <Route path="/league" element={<LeaguePage />} />
           <Route path="/duel/:code" element={<DuelPage />} />
           <Route path="/profile" element={<ProfilePage />} />

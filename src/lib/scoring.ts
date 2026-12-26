@@ -62,6 +62,9 @@ export function computeLeaguePoints(
         ? Math.min(500, 160 + Math.max(0, (48 - safeMoves) * 8))
         : 0;
       break;
+    case 'chess':
+      pts = result.won ? 320 : safeMoves >= 10 ? 60 : 15;
+      break;
   }
 
   if (dailyValidated) {
@@ -75,7 +78,7 @@ export function isBetterResult(
   candidate: Pick<GameResultInput, 'score' | 'durationSec' | 'moves' | 'won'>,
   current: PersonalBest | null | undefined,
 ): boolean {
-  if (gameId === 'blockudoku' || gameId === '2048') {
+  if (gameId === 'blockudoku' || gameId === '2048' || gameId === 'chess') {
     if (!current || current.bestScore === null) return candidate.score > 0;
     return candidate.score > current.bestScore;
   }

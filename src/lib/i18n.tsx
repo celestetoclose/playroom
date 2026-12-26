@@ -27,7 +27,7 @@ export function formatBestLabel(
   t: TranslationDict,
 ): string {
   if (!best) return '—';
-  if (gameId === 'blockudoku' || gameId === '2048') {
+  if (gameId === 'blockudoku' || gameId === '2048' || gameId === 'chess') {
     return best.bestScore !== null ? formatScore(best.bestScore, locale) : '—';
   }
   if (gameId === 'solitaire' || gameId === 'sudoku') {
@@ -71,6 +71,9 @@ export function formatGameModeLabel(
   }
   if (gameId === 'memory') {
     return mode === '6' ? t.games.memory.grid6Short : t.games.memory.grid4Short;
+  }
+  if (gameId === 'chess') {
+    return mode === 'ai' ? t.games.chess.ai : t.games.chess.online;
   }
   return t.games[gameId].category;
 }
