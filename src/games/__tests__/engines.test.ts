@@ -13,8 +13,10 @@ import {
   isBetterResult,
 } from '../../lib/scoring';
 import {
+  canPieceFitAnywhere,
   canPlaceShape,
   createBlockudokuState,
+  getClearPreviewCells,
   placeBlockudokuPiece,
 } from '../blockudoku';
 import {
@@ -146,6 +148,28 @@ describe('Blockudoku engine', () => {
     expect(res.state.board[0].every((v) => v === 0)).toBe(true);
     expect(res.state.board.every((row) => row[0] === 0)).toBe(true);
     expect(res.state.board[2][2]).toBe(0);
+  });
+
+  it('previews cells that will clear and checks piece fit accurately', () => {
+    const state = createBlockudokuState('PREVIEW-TEST');
+    for (let c = 1; c < 9; c++) state.board[0][c] = 1;
+    const preview = getClearPreviewCells(state.board, [[1]], 0, 0);
+    expect(preview.size).toBe(9);
+    expect(preview.has('0,0')).toBe(true);
+    expect(preview.has('0,8')).toBe(true);
+
+    // Invalid placement returns empty preview
+    const invalidPreview = getClearPreviewCells(state.board, [[1]], 0, 1);
+    expect(invalidPreview.size).toBe(0);
+
+    // Fill entire board except (0,0) -> 1x1 fits, 2x1 does not
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        state.board[r][c] = r === 0 && c === 0 ? 0 : 1;
+      }
+    }
+    expect(canPieceFitAnywhere(state.board, [[1]])).toBe(true);
+    expect(canPieceFitAnywhere(state.board, [[1, 1]])).toBe(false);
   });
 });
 

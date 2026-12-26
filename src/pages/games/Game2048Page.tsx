@@ -23,13 +23,34 @@ import {
 import type { DuelRecord } from '../../types/playroom';
 
 function tileClass(v: number): string {
-  if (v === 0) return 'bg-dark-surface-container text-transparent';
-  if (v === 2) return 'bg-dark-surface-high text-dark-on-surface border border-dark-outline-variant';
-  if (v === 4) return 'bg-dark-surface-highest text-dark-on-surface border border-dark-outline-variant';
-  if (v <= 64) return 'bg-dark-secondary-container text-dark-on-secondary-container';
-  if (v <= 256) return 'bg-dark-inverse-surface text-dark-inverse-on-surface';
-  if (v <= 1024) return 'bg-dark-tertiary text-dark-on-tertiary';
-  return 'bg-dark-error text-dark-on-error';
+  switch (v) {
+    case 0:
+      return 'bg-[#16161C] text-transparent border border-white/[0.03]';
+    case 2:
+      return 'bg-[#2B2D38] text-white border border-white/10';
+    case 4:
+      return 'bg-[#433E54] text-amber-100 border border-amber-200/20';
+    case 8:
+      return 'bg-amber-600 text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.22)]';
+    case 16:
+      return 'bg-orange-600 text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.22)]';
+    case 32:
+      return 'bg-rose-600 text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.22)]';
+    case 64:
+      return 'bg-red-500 text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)]';
+    case 128:
+      return 'bg-yellow-400 text-zinc-950 shadow-[0_0_14px_rgba(250,204,21,0.35)]';
+    case 256:
+      return 'bg-lime-400 text-zinc-950 shadow-[0_0_16px_rgba(163,230,53,0.35)]';
+    case 512:
+      return 'bg-emerald-400 text-zinc-950 shadow-[0_0_18px_rgba(52,211,153,0.4)]';
+    case 1024:
+      return 'bg-cyan-400 text-zinc-950 shadow-[0_0_20px_rgba(34,211,238,0.45)]';
+    case 2048:
+      return 'bg-violet-400 text-zinc-950 ring-2 ring-violet-200 shadow-[0_0_24px_rgba(167,139,250,0.6)]';
+    default:
+      return 'bg-fuchsia-400 text-zinc-950 ring-2 ring-white shadow-[0_0_26px_rgba(232,121,249,0.65)]';
+  }
 }
 
 export function Game2048Page() {
@@ -263,6 +284,11 @@ export function Game2048Page() {
         <div className="flex w-full justify-center lg:col-span-7">
           <div
             onPointerDown={(e) => {
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // ignore if synthetic pointer
+              }
               pointerStartRef.current = { x: e.clientX, y: e.clientY };
             }}
             onPointerUp={(e) => {
@@ -271,14 +297,14 @@ export function Game2048Page() {
               if (!start) return;
               const dx = e.clientX - start.x;
               const dy = e.clientY - start.y;
-              if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+              if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
               if (Math.abs(dx) > Math.abs(dy)) handleMove(dx > 0 ? 'right' : 'left');
               else handleMove(dy > 0 ? 'down' : 'up');
             }}
             onPointerCancel={() => {
               pointerStartRef.current = null;
             }}
-            className="grid aspect-square w-full max-w-[440px] touch-none select-none grid-cols-4 gap-3 rounded-[22px] border border-dark-outline-variant bg-dark-surface-low p-3.5"
+            className="grid aspect-square w-full max-w-[min(94vw,440px)] touch-none select-none grid-cols-4 gap-2.5 rounded-[22px] border border-dark-outline-variant bg-dark-surface-low p-3 sm:gap-3 sm:p-3.5"
           >
             {state.grid.flatMap((row, r) =>
               row.map((v, c) => (
@@ -316,7 +342,7 @@ export function Game2048Page() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-dark-outline-variant bg-dark-surface-low p-5">
+          <div className="hidden rounded-2xl border border-dark-outline-variant bg-dark-surface-low p-5 lg:block">
             <p className="font-mono text-xs font-semibold uppercase tracking-wider text-dark-on-surface">
               {t.games['2048'].controls}
             </p>

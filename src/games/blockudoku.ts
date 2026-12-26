@@ -103,21 +103,89 @@ export function canPlaceShape(
   return true;
 }
 
+export function canPieceFitAnywhere(
+  board: number[][],
+  shape: BlockShape,
+): boolean {
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (canPlaceShape(board, shape, r, c)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function hasAnyValidMove(
   board: number[][],
   tray: BlockudokuTrayPiece[],
 ): boolean {
   for (const piece of tray) {
     if (piece.used) continue;
+    if (canPieceFitAnywhere(board, piece.shape)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function getClearPreviewCells(
+  board: number[][],
+  shape: BlockShape,
+  row: number,
+  col: number,
+): Set<string> {
+  const toClear = new Set<string>();
+  if (!canPlaceShape(board, shape, row, col)) return toClear;
+
+  const nextBoard = board.map((r) => r.slice());
+  for (let r = 0; r < shape.length; r++) {
+    for (let c = 0; c < shape[r].length; c++) {
+      if (shape[r][c]) nextBoard[row + r][col + c] = 1;
+    }
+  }
+
+  for (let r = 0; r < 9; r++) {
+    if (nextBoard[r].every((v) => v === 1)) {
+      for (let c = 0; c < 9; c++) toClear.add(`${r},${c}`);
+    }
+  }
+  for (let c = 0; c < 9; c++) {
+    let full = true;
     for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        if (canPlaceShape(board, piece.shape, r, c)) {
-          return true;
+      if (nextBoard[r][c] !== 1) {
+        full = false;
+        break;
+      }
+    }
+    if (full) {
+      for (let r = 0; r < 9; r++) toClear.add(`${r},${c}`);
+    }
+  }
+  for (let br = 0; br < 3; br++) {
+    for (let bc = 0; bc < 3; bc++) {
+      let full = true;
+      for (let r = br * 3; r < br * 3 + 3; r++) {
+        for (let c = bc * 3; c < bc * 3 + 3; c++) {
+          if (nextBoard[r][c] !== 1) {
+            full = false;
+            break;
+          }
+        }
+        if (!full) break;
+      }
+      if (full) {
+        for (let r = br * 3; r < br * 3 + 3; r++) {
+          for (let c = bc * 3; c < bc * 3 + 3; c++) {
+            toClear.add(`${r},${c}`);
+          }
         }
       }
     }
   }
-  return false;
+
+  return toClear;
 }
 
 export function countShapeCells(shape: BlockShape): number {
