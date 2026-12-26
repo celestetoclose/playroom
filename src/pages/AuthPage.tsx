@@ -5,7 +5,12 @@ import { AppHeader } from '../components/AppHeader';
 import { BrandMark } from '../components/BrandMark';
 import { usePlayroom } from '../context/PlayroomContext';
 import { interpolate } from '../lib/i18n';
-import { isAppleAuthEnabled, isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  fetchEnabledAuthProviders,
+  isSupabaseConfigured,
+  supabase,
+  type AuthProvidersState,
+} from '../lib/supabase';
 
 export function AuthPage() {
   const navigate = useNavigate();
@@ -17,6 +22,27 @@ export function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [providers, setProviders] = useState<AuthProvidersState>({
+    email: true,
+    google: false,
+    apple: false,
+  });
+  const [loadingProviders, setLoadingProviders] = useState(isSupabaseConfigured);
+
+  useEffect(() => {
+    let active = true;
+    if (!isSupabaseConfigured) return;
+    fetchEnabledAuthProviders()
+      .then((state) => {
+        if (active) setProviders(state);
+      })
+      .finally(() => {
+        if (active) setLoadingProviders(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -29,6 +55,10 @@ export function AuthPage() {
   async function handleOAuth(provider: 'google' | 'apple') {
     if (!supabase) {
       setErrorMessage(t.auth.notConfigured);
+      return;
+    }
+    if (!providers[provider]) {
+      setErrorMessage(t.auth.providerNotEnabled);
       return;
     }
     setBusy(true);
@@ -89,6 +119,8 @@ export function AuthPage() {
     }
   }
 
+  const emailIsPrimary = !providers.google && !providers.apple;
+
   return (
     <div className="flex min-h-dvh flex-col bg-dark-surface text-dark-on-surface">
       <AppHeader showBack backTo="/" title={t.auth.navLabel} />
@@ -148,27 +180,42 @@ export function AuthPage() {
             ) : null}
 
             <div className="flex flex-col gap-3">
-              <button
-                type="button"
-                disabled={busy || !isSupabaseConfigured}
-                onClick={() => handleOAuth('google')}
-                className="flex w-full items-center justify-center gap-2.5 rounded-full bg-dark-primary py-3 text-sm font-semibold text-dark-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
-              >
-                <span>{t.auth.continueGoogle}</span>
-              </button>
+              <div>
+                <button
+                  type="button"
+                  disabled={busy || !isSupabaseConfigured || loadingProviders || !providers.google}
+                  onClick={() => handleOAuth('google')}
+                  className={`flex w-full items-center justify-center gap-2.5 rounded-full py-3 text-sm font-semibold transition-opacity disabled:opacity-45 ${
+                    providers.google
+                      ? 'bg-dark-primary text-dark-on-primary hover:opacity-90'
+                      : 'border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface'
+                  }`}
+                >
+                  <span>{t.auth.continueGoogle}</span>
+                </button>
+                {!loadingProviders && isSupabaseConfigured && !providers.google ? (
+                  <p className="mt-1.5 text-center text-[11px] text-dark-on-surface-variant">
+                    {t.auth.providerNotEnabled}
+                  </p>
+                ) : null}
+              </div>
 
               <div>
                 <button
                   type="button"
-                  disabled={busy || !isSupabaseConfigured || !isAppleAuthEnabled}
+                  disabled={busy || !isSupabaseConfigured || loadingProviders || !providers.apple}
                   onClick={() => handleOAuth('apple')}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-full border border-dark-outline-variant bg-dark-surface-container py-3 text-sm font-semibold text-dark-on-surface transition-colors hover:bg-dark-surface-high disabled:opacity-45"
+                  className={`flex w-full items-center justify-center gap-2.5 rounded-full py-3 text-sm font-semibold transition-colors disabled:opacity-45 ${
+                    providers.apple && !providers.google
+                      ? 'bg-dark-primary text-dark-on-primary hover:opacity-90'
+                      : 'border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:bg-dark-surface-high'
+                  }`}
                 >
                   <span>{t.auth.continueApple}</span>
                 </button>
-                {!isAppleAuthEnabled ? (
+                {!loadingProviders && isSupabaseConfigured && !providers.apple ? (
                   <p className="mt-1.5 text-center text-[11px] text-dark-on-surface-variant">
-                    {t.auth.appleDisabledHint}
+                    {t.auth.providerNotEnabled}
                   </p>
                 ) : null}
               </div>
@@ -202,8 +249,12 @@ export function AuthPage() {
                 </div>
                 <button
                   type="submit"
-                  disabled={busy || !isSupabaseConfigured}
-                  className="w-full rounded-full border border-dark-outline-variant bg-dark-surface-container py-3 text-sm font-semibold text-dark-on-surface transition-colors hover:bg-dark-surface-high disabled:opacity-50"
+                  disabled={busy || !isSupabaseConfigured || !providers.email}
+                  className={`w-full rounded-full py-3 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                    emailIsPrimary
+                      ? 'bg-dark-primary text-dark-on-primary hover:opacity-90'
+                      : 'border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:bg-dark-surface-high'
+                  }`}
                 >
                   {t.auth.sendCode}
                 </button>

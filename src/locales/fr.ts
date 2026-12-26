@@ -318,6 +318,7 @@ export const fr = {
     continueGoogle: 'Continuer avec Google',
     continueApple: 'Continuer avec Apple',
     appleDisabledHint: 'Disponible après activation des identifiants Apple Developer.',
+    providerNotEnabled: 'À activer dans Supabase → Authentication → Providers',
     or: 'ou',
     emailLabel: 'Connexion par e-mail',
     emailPlaceholder: 'vous@exemple.com',

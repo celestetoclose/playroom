@@ -320,6 +320,7 @@ export const en: TranslationDict = {
     continueGoogle: 'Continue with Google',
     continueApple: 'Continue with Apple',
     appleDisabledHint: 'Available once Apple Developer credentials are enabled.',
+    providerNotEnabled: 'Enable in Supabase → Authentication → Providers',
     or: 'or',
     emailLabel: 'Sign in with email',
     emailPlaceholder: 'you@example.com',
