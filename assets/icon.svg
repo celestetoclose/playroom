@@ -1,4 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#4f46e5"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#ffffff">P</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#0A0A0C"/>
+  <g transform="translate(8 8) scale(0.875)">
+    <clipPath id="pr-clip">
+      <rect x="0" y="0" width="128" height="128" rx="26"/>
+    </clipPath>
+    <g clip-path="url(#pr-clip)">
+      <rect x="0" y="0" width="64" height="64" fill="#FFFFFF"/>
+      <rect x="64" y="0" width="64" height="64" fill="#E4E4E7"/>
+      <rect x="0" y="64" width="64" height="64" fill="#E4E4E7"/>
+      <rect x="64" y="64" width="64" height="64" fill="#FFFFFF"/>
+      <polygon points="64,26 81,20 87,32 81,44 64,38" fill="#FFFFFF"/>
+      <polygon points="64,38 81,44 64,64" fill="#D4D4D8"/>
+      <polygon points="26,64 20,47 32,41 44,47 38,64" fill="#F4F4F5"/>
+      <polygon points="38,64 64,64 47,83 41,96 47,108 64,102 64,128 58,128 38,64" fill="#D4D4D8"/>
+      <polygon points="64,102 47,108 41,96 47,83 64,89" fill="#FFFFFF"/>
+      <polygon points="102,64 108,81 96,87 84,81 90,64" fill="#E4E4E7"/>
+    </g>
+  </g>
 </svg>
