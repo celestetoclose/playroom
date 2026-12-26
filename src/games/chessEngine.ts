@@ -145,3 +145,97 @@ export const CHESS_UNICODE: Record<Color, Record<PieceSymbol, string>> = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
   b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' },
 };
+
+export interface CapturedPiecesSummary {
+  byWhite: PieceSymbol[]; // black pieces captured by white
+  byBlack: PieceSymbol[]; // white pieces captured by black
+  whiteAdvantage: number; // positive if white is ahead in material
+}
+
+const START_COUNTS: Record<Exclude<PieceSymbol, 'k'>, number> = {
+  q: 1,
+  r: 2,
+  b: 2,
+  n: 2,
+  p: 8,
+};
+
+const CAPTURE_ORDER: Exclude<PieceSymbol, 'k'>[] = ['q', 'r', 'b', 'n', 'p'];
+const MAT_POINTS: Record<Exclude<PieceSymbol, 'k'>, number> = {
+  q: 9,
+  r: 5,
+  b: 3,
+  n: 3,
+  p: 1,
+};
+
+export function getCapturedPieces(fen: string): CapturedPiecesSummary {
+  const game = new Chess();
+  try {
+    game.load(fen);
+  } catch {
+    return { byWhite: [], byBlack: [], whiteAdvantage: 0 };
+  }
+
+  const remainingW: Record<string, number> = { q: 0, r: 0, b: 0, n: 0, p: 0 };
+  const remainingB: Record<string, number> = { q: 0, r: 0, b: 0, n: 0, p: 0 };
+
+  for (const row of game.board()) {
+    for (const sq of row) {
+      if (!sq || sq.type === 'k') continue;
+      if (sq.color === 'w') remainingW[sq.type]++;
+      else remainingB[sq.type]++;
+    }
+  }
+
+  const byWhite: PieceSymbol[] = [];
+  const byBlack: PieceSymbol[] = [];
+  let whiteMat = 0;
+  let blackMat = 0;
+
+  for (const p of CAPTURE_ORDER) {
+    whiteMat += remainingW[p] * MAT_POINTS[p];
+    blackMat += remainingB[p] * MAT_POINTS[p];
+    const lostB = Math.max(0, START_COUNTS[p] - remainingB[p]);
+    const lostW = Math.max(0, START_COUNTS[p] - remainingW[p]);
+    for (let i = 0; i < lostB; i++) byWhite.push(p);
+    for (let i = 0; i < lostW; i++) byBlack.push(p);
+  }
+
+  return {
+    byWhite,
+    byBlack,
+    whiteAdvantage: whiteMat - blackMat,
+  };
+}
+
+export interface ChessHistoryStep {
+  fen: string;
+  san: string | null;
+  uci: string | null;
+}
+
+export function buildChessHistory(pgn: string): ChessHistoryStep[] {
+  const start = new Chess();
+  const steps: ChessHistoryStep[] = [{ fen: start.fen(), san: null, uci: null }];
+  if (!pgn.trim()) return steps;
+
+  const loader = new Chess();
+  try {
+    loader.loadPgn(pgn);
+  } catch {
+    return steps;
+  }
+
+  const verbose = loader.history({ verbose: true });
+  const replay = new Chess();
+  for (const m of verbose) {
+    replay.move(m);
+    steps.push({
+      fen: replay.fen(),
+      san: m.san,
+      uci: `${m.from}${m.to}`,
+    });
+  }
+  return steps;
+}

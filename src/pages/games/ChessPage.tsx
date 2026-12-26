@@ -2,6 +2,10 @@ import { Chess, type Square } from 'chess.js';
 import {
   Bot,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Copy,
   Flag,
   Globe,
@@ -16,8 +20,10 @@ import { GameShell } from '../../components/GameShell';
 import { PauseModal } from '../../components/GameModals';
 import { usePlayroom } from '../../context/PlayroomContext';
 import {
+  buildChessHistory,
   CHESS_UNICODE,
   chooseChessAiMove,
+  getCapturedPieces,
   getChessOutcome,
   isPromotionMove,
   type ChessColor,
@@ -62,7 +68,9 @@ export function ChessPage() {
   const [viewMode, setViewMode] = useState<'lobby' | 'ai' | 'online'>(initialMode);
   const [timeControl, setTimeControl] = useState<TimeControlOption>(600);
   const [fen, setFen] = useState(() => new Chess().fen());
+  const [pgn, setPgn] = useState('');
   const [lastMoveUci, setLastMoveUci] = useState<string | null>(null);
+  const [viewStepIdx, setViewStepIdx] = useState<number | null>(null); // null = live
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [pendingPromo, setPendingPromo] = useState<{ from: Square; to: Square } | null>(
     null,
@@ -82,27 +90,51 @@ export function ChessPage() {
 
   const submittedResultRef = useRef(false);
 
+  const historySteps = useMemo(() => buildChessHistory(pgn), [pgn]);
+  const liveStepIdx = historySteps.length - 1;
+  const activeStepIdx =
+    viewStepIdx !== null && viewStepIdx < liveStepIdx ? viewStepIdx : liveStepIdx;
+  const isReviewingPast = viewStepIdx !== null && viewStepIdx < liveStepIdx;
+
+  const displayedFen = isReviewingPast
+    ? historySteps[activeStepIdx]?.fen ?? fen
+    : fen;
+  const displayedLastMove = isReviewingPast
+    ? historySteps[activeStepIdx]?.uci ?? null
+    : lastMoveUci;
+
   const game = useMemo(() => {
     const g = new Chess();
     try {
-      g.load(fen);
+      g.load(displayedFen);
     } catch {
       // fallback default
     }
     return g;
+  }, [displayedFen]);
+
+  const liveGame = useMemo(() => {
+    const g = new Chess();
+    try {
+      g.load(fen);
+    } catch {
+      // fallback
+    }
+    return g;
   }, [fen]);
 
-  const outcome = useMemo(() => getChessOutcome(game), [game]);
+  const captured = useMemo(() => getCapturedPieces(displayedFen), [displayedFen]);
+  const outcome = useMemo(() => getChessOutcome(liveGame), [liveGame]);
   const isFinished =
     viewMode === 'online'
       ? match?.status === 'finished' || outcome.finished
       : outcome.finished;
 
   const legalTargets = useMemo(() => {
-    if (!selectedSquare || isFinished) return new Set<string>();
-    const moves = game.moves({ square: selectedSquare, verbose: true });
+    if (!selectedSquare || isFinished || isReviewingPast) return new Set<string>();
+    const moves = liveGame.moves({ square: selectedSquare, verbose: true });
     return new Set(moves.map((m) => m.to));
-  }, [game, selectedSquare, isFinished]);
+  }, [liveGame, selectedSquare, isFinished, isReviewingPast]);
 
   // Load or join online match from route `/chess/:code`
   useEffect(() => {
@@ -133,7 +165,9 @@ export function ChessPage() {
       if (!active) return;
       setMatch(m);
       setFen(m.fen);
+      setPgn(m.pgn);
       setLastMoveUci(m.lastMoveUci);
+      setViewStepIdx(null);
       setWhiteTimeMs(m.whiteTimeMs);
       setBlackTimeMs(m.blackTimeMs);
       setTimeControl(m.timeControlSec as TimeControlOption);
@@ -167,6 +201,7 @@ export function ChessPage() {
           const updated = mapChessMatch(payload.new as Record<string, unknown>);
           setMatch(updated);
           setFen(updated.fen);
+          setPgn(updated.pgn);
           setLastMoveUci(updated.lastMoveUci);
           setWhiteTimeMs(updated.whiteTimeMs);
           setBlackTimeMs(updated.blackTimeMs);
@@ -177,12 +212,12 @@ export function ChessPage() {
       )
       .subscribe();
 
-    // Lightweight fallback poll every 4s in case Realtime socket reconnects
     const poll = window.setInterval(async () => {
       const fresh = await fetchChessMatch(match.code);
       if (fresh && fresh.updatedAt !== match.updatedAt) {
         setMatch(fresh);
         setFen(fresh.fen);
+        setPgn(fresh.pgn);
         setLastMoveUci(fresh.lastMoveUci);
         setWhiteTimeMs(fresh.whiteTimeMs);
         setBlackTimeMs(fresh.blackTimeMs);
@@ -202,14 +237,14 @@ export function ChessPage() {
     if (viewMode === 'lobby') return;
 
     const id = window.setInterval(() => {
-      if (game.turn() === 'w') {
+      if (liveGame.turn() === 'w') {
         setWhiteTimeMs((ms) => Math.max(0, ms - 1000));
       } else {
         setBlackTimeMs((ms) => Math.max(0, ms - 1000));
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [paused, isFinished, timeControl, viewMode, match?.status, game]);
+  }, [paused, isFinished, timeControl, viewMode, match?.status, liveGame]);
 
   // Record finished session once
   useEffect(() => {
@@ -245,15 +280,25 @@ export function ChessPage() {
   // AI move in Solo mode
   useEffect(() => {
     if (viewMode !== 'ai' || isFinished || paused) return;
-    if (game.turn() !== 'b') return;
+    if (liveGame.turn() !== 'b') return;
 
     setAiThinking(true);
     const timer = window.setTimeout(() => {
       const move = chooseChessAiMove(fen, 2);
       if (move) {
-        const next = new Chess(fen);
+        const next = new Chess();
+        if (pgn.trim()) {
+          try {
+            next.loadPgn(pgn);
+          } catch {
+            next.load(fen);
+          }
+        } else {
+          next.load(fen);
+        }
         next.move(move);
         setFen(next.fen());
+        setPgn(next.pgn());
         setLastMoveUci(`${move.from}${move.to}`);
         setMoveCount((c) => c + 1);
         feedbackSound(move.captured ? 'match' : 'place');
@@ -262,11 +307,21 @@ export function ChessPage() {
     }, 320);
 
     return () => window.clearTimeout(timer);
-  }, [viewMode, isFinished, paused, game, fen, feedbackSound]);
+  }, [viewMode, isFinished, paused, liveGame, fen, pgn, feedbackSound]);
 
   const executeMove = useCallback(
     async (from: Square, to: Square, promotion: ChessPieceSymbol = 'q') => {
-      const next = new Chess(fen);
+      const next = new Chess();
+      if (pgn.trim()) {
+        try {
+          next.loadPgn(pgn);
+        } catch {
+          next.load(fen);
+        }
+      } else {
+        next.load(fen);
+      }
+
       let played;
       try {
         played = next.move({ from, to, promotion });
@@ -276,9 +331,12 @@ export function ChessPage() {
       if (!played) return false;
 
       const nextFen = next.fen();
+      const nextPgn = next.pgn();
       const uci = `${from}${to}`;
       setFen(nextFen);
+      setPgn(nextPgn);
       setLastMoveUci(uci);
+      setViewStepIdx(null);
       setSelectedSquare(null);
       setPendingPromo(null);
       setMoveCount((c) => c + 1);
@@ -290,7 +348,7 @@ export function ChessPage() {
         const updated = await submitOnlineChessMove({
           code: match.code,
           fen: nextFen,
-          pgn: next.pgn(),
+          pgn: nextPgn,
           turn: next.turn(),
           lastMoveUci: uci,
           whiteTimeMs,
@@ -303,18 +361,18 @@ export function ChessPage() {
       }
       return true;
     },
-    [fen, viewMode, match, whiteTimeMs, blackTimeMs, feedbackSound, feedbackHaptic],
+    [fen, pgn, viewMode, match, whiteTimeMs, blackTimeMs, feedbackSound, feedbackHaptic],
   );
 
   function handleSquareClick(sq: Square) {
-    if (isFinished || paused || aiThinking) return;
+    if (isFinished || paused || aiThinking || isReviewingPast) return;
     if (viewMode === 'online' && match?.status !== 'playing') return;
-    const activeTurn = game.turn();
+    const activeTurn = liveGame.turn();
     if (viewMode === 'ai' && activeTurn !== 'w') return;
     if (viewMode === 'online' && activeTurn !== myColor) return;
 
     if (selectedSquare && legalTargets.has(sq)) {
-      if (isPromotionMove(game, selectedSquare, sq)) {
+      if (isPromotionMove(liveGame, selectedSquare, sq)) {
         setPendingPromo({ from: selectedSquare, to: sq });
         return;
       }
@@ -322,7 +380,7 @@ export function ChessPage() {
       return;
     }
 
-    const piece = game.get(sq);
+    const piece = liveGame.get(sq);
     if (piece && piece.color === activeTurn) {
       setSelectedSquare(sq);
       feedbackSound('tap');
@@ -337,7 +395,9 @@ export function ChessPage() {
     setViewMode('ai');
     setMyColor('w');
     setFen(new Chess().fen());
+    setPgn('');
     setLastMoveUci(null);
+    setViewStepIdx(null);
     setSelectedSquare(null);
     setMoveCount(0);
     setWhiteTimeMs(timeControl * 1000);
@@ -365,10 +425,16 @@ export function ChessPage() {
     }
     setMatch(created);
     setFen(created.fen);
+    setPgn(created.pgn);
     setLastMoveUci(created.lastMoveUci);
+    setViewStepIdx(null);
     setWhiteTimeMs(created.whiteTimeMs);
     setBlackTimeMs(created.blackTimeMs);
-    setMyColor(created.blackName === profile.displayName && created.status === 'playing' ? 'b' : 'w');
+    setMyColor(
+      created.blackName === profile.displayName && created.status === 'playing'
+        ? 'b'
+        : 'w',
+    );
     setViewMode('online');
     navigate(`/chess/${created.code}`, { replace: true });
   }
@@ -405,6 +471,15 @@ export function ChessPage() {
     return w === myColor ? t.games.chess.youWon : t.games.chess.youLost;
   }, [viewMode, match?.winner, outcome.winner, myColor, t]);
 
+  const topColor: ChessColor = myColor === 'w' ? 'b' : 'w';
+  const bottomColor: ChessColor = myColor;
+  const topCaptured = topColor === 'w' ? captured.byWhite : captured.byBlack;
+  const bottomCaptured = bottomColor === 'w' ? captured.byWhite : captured.byBlack;
+  const topAdvantage =
+    topColor === 'w' ? captured.whiteAdvantage : -captured.whiteAdvantage;
+  const bottomAdvantage =
+    bottomColor === 'w' ? captured.whiteAdvantage : -captured.whiteAdvantage;
+
   return (
     <GameShell gameId="chess" onPause={() => setPaused(true)}>
       {viewMode === 'lobby' ? (
@@ -421,7 +496,6 @@ export function ChessPage() {
             </p>
           </div>
 
-          {/* Time control selector */}
           <div className="rounded-2xl border border-dark-outline-variant bg-dark-surface-low p-4">
             <p className="mb-3 font-mono text-xs uppercase tracking-wider text-dark-on-surface-variant">
               {t.games.chess.timeControl}
@@ -488,24 +562,38 @@ export function ChessPage() {
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
           {/* Board column */}
-          <div className="flex w-full max-w-[min(96vw,480px)] flex-col gap-2.5 lg:col-span-7 lg:mx-auto">
-            {/* Top player bar (opponent) */}
-            <div className="flex items-center justify-between rounded-xl border border-dark-outline-variant bg-dark-surface-low px-4 py-2.5">
-              <div className="flex items-center gap-2.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-dark-on-surface-variant" />
-                <span className="text-sm font-semibold text-dark-on-surface">
-                  {viewMode === 'ai'
-                    ? 'PLAYROOM IA'
-                    : myColor === 'w'
-                      ? match?.blackName || t.games.chess.waitingOpponent
-                      : match?.whiteName || 'Blancs'}
-                </span>
-                {aiThinking ? (
-                  <span className="font-mono text-[11px] text-dark-tertiary">...</span>
+          <div className="flex w-full max-w-[min(96vw,480px)] flex-col gap-2 lg:col-span-7 lg:mx-auto">
+            {/* Top player bar + captured pieces */}
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-dark-outline-variant bg-dark-surface-low px-3.5 py-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-dark-on-surface-variant" />
+                  <span className="truncate text-sm font-semibold text-dark-on-surface">
+                    {viewMode === 'ai'
+                      ? 'PLAYROOM IA'
+                      : myColor === 'w'
+                        ? match?.blackName || t.games.chess.waitingOpponent
+                        : match?.whiteName || 'Blancs'}
+                  </span>
+                  {aiThinking ? (
+                    <span className="font-mono text-[11px] text-dark-tertiary">...</span>
+                  ) : null}
+                </div>
+                {topCaptured.length > 0 ? (
+                  <div className="mt-0.5 flex flex-wrap items-center gap-0.5 text-sm leading-none text-dark-on-surface-variant">
+                    {topCaptured.map((p, idx) => (
+                      <span key={idx}>{CHESS_UNICODE[bottomColor][p]}</span>
+                    ))}
+                    {topAdvantage > 0 ? (
+                      <span className="ml-1 font-mono text-[11px] font-semibold text-dark-tertiary">
+                        +{topAdvantage}
+                      </span>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
               {timeControl > 0 ? (
-                <span className="font-mono text-sm font-semibold tabular-nums text-dark-on-surface">
+                <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-dark-on-surface">
                   {formatDuration(
                     Math.ceil((myColor === 'w' ? blackTimeMs : whiteTimeMs) / 1000),
                   )}
@@ -520,18 +608,19 @@ export function ChessPage() {
                   const sq = `${file}${rank}` as Square;
                   const piece = game.get(sq);
                   const isLight = (rIdx + cIdx) % 2 === 0;
-                  const isSelected = selectedSquare === sq;
+                  const isSelected = !isReviewingPast && selectedSquare === sq;
                   const isLegal = legalTargets.has(sq);
                   const isLast =
-                    lastMoveUci &&
-                    (lastMoveUci.slice(0, 2) === sq || lastMoveUci.slice(2, 4) === sq);
+                    displayedLastMove &&
+                    (displayedLastMove.slice(0, 2) === sq ||
+                      displayedLastMove.slice(2, 4) === sq);
                   const isKingInCheck =
                     piece?.type === 'k' && piece.color === game.turn() && game.inCheck();
 
-                  let bg = isLight ? 'bg-[#2B2B34]' : 'bg-[#17171D]';
-                  if (isLast) bg = isLight ? 'bg-[#3D3566]' : 'bg-[#2D2650]';
-                  if (isSelected) bg = 'bg-dark-tertiary/45';
-                  if (isKingInCheck) bg = 'bg-dark-error/45';
+                  let bg = isLight ? 'bg-[#383844]' : 'bg-[#1F1F27]';
+                  if (isLast) bg = isLight ? 'bg-[#4E4480]' : 'bg-[#3A3166]';
+                  if (isSelected) bg = 'bg-dark-tertiary/55';
+                  if (isKingInCheck) bg = 'bg-dark-error/55';
 
                   return (
                     <button
@@ -545,8 +634,8 @@ export function ChessPage() {
                         <span
                           className={`text-[30px] leading-none sm:text-[38px] ${
                             piece.color === 'w'
-                              ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
-                              : 'text-[#09090B] drop-shadow-[0_0_2px_rgba(255,255,255,0.65)]'
+                              ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]'
+                              : 'text-[#09090B] drop-shadow-[0_0_2.5px_rgba(255,255,255,0.9)]'
                           }`}
                         >
                           {CHESS_UNICODE[piece.color][piece.type]}
@@ -555,9 +644,9 @@ export function ChessPage() {
 
                       {isLegal ? (
                         piece ? (
-                          <span className="pointer-events-none absolute inset-1 rounded-full border-2 border-dark-tertiary/85" />
+                          <span className="pointer-events-none absolute inset-1 rounded-full border-[3px] border-[#C4B5FD] bg-[#A78BFA]/20" />
                         ) : (
-                          <span className="pointer-events-none h-3 w-3 rounded-full bg-dark-tertiary/75" />
+                          <span className="pointer-events-none h-3.5 w-3.5 rounded-full bg-[#C4B5FD] shadow-[0_0_6px_rgba(196,181,253,0.9)] ring-2 ring-black/40 sm:h-4 sm:w-4" />
                         )
                       ) : null}
                     </button>
@@ -566,19 +655,33 @@ export function ChessPage() {
               )}
             </div>
 
-            {/* Bottom player bar (me) */}
-            <div className="flex items-center justify-between rounded-xl border border-dark-outline-variant bg-dark-surface-low px-4 py-2.5">
-              <div className="flex items-center gap-2.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-dark-primary" />
-                <span className="text-sm font-semibold text-dark-on-surface">
-                  {profile.displayName}
-                </span>
-                <span className="font-mono text-[11px] text-dark-on-surface-variant">
-                  ({myColor === 'w' ? t.games.chess.white : t.games.chess.black})
-                </span>
+            {/* Bottom player bar + captured pieces */}
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-dark-outline-variant bg-dark-surface-low px-3.5 py-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-dark-primary" />
+                  <span className="truncate text-sm font-semibold text-dark-on-surface">
+                    {profile.displayName}
+                  </span>
+                  <span className="font-mono text-[11px] text-dark-on-surface-variant">
+                    ({myColor === 'w' ? t.games.chess.white : t.games.chess.black})
+                  </span>
+                </div>
+                {bottomCaptured.length > 0 ? (
+                  <div className="mt-0.5 flex flex-wrap items-center gap-0.5 text-sm leading-none text-dark-on-surface-variant">
+                    {bottomCaptured.map((p, idx) => (
+                      <span key={idx}>{CHESS_UNICODE[topColor][p]}</span>
+                    ))}
+                    {bottomAdvantage > 0 ? (
+                      <span className="ml-1 font-mono text-[11px] font-semibold text-dark-tertiary">
+                        +{bottomAdvantage}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
               {timeControl > 0 ? (
-                <span className="font-mono text-sm font-semibold tabular-nums text-dark-on-surface">
+                <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-dark-on-surface">
                   {formatDuration(
                     Math.ceil((myColor === 'w' ? whiteTimeMs : blackTimeMs) / 1000),
                   )}
@@ -587,7 +690,7 @@ export function ChessPage() {
             </div>
           </div>
 
-          {/* Right / Bottom info panel */}
+          {/* Right / Bottom info + move history panel */}
           <aside className="flex w-full max-w-[min(96vw,480px)] flex-col gap-3 lg:col-span-5 lg:max-w-none">
             {viewMode === 'online' && match ? (
               <div className="rounded-2xl border border-dark-outline-variant bg-dark-surface-low p-4">
@@ -601,7 +704,7 @@ export function ChessPage() {
                       ? t.games.chess.waitingOpponent
                       : match.status === 'finished'
                         ? winnerLabel
-                        : game.turn() === myColor
+                        : liveGame.turn() === myColor
                           ? t.games.chess.yourTurn
                           : t.games.chess.opponentTurn}
                   </span>
@@ -613,7 +716,11 @@ export function ChessPage() {
                     onClick={handleCopyInvite}
                     className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-dark-primary py-2.5 text-xs font-semibold text-dark-on-primary"
                   >
-                    {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedLink ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                     <span>
                       {copiedLink ? t.common.copied : t.games.chess.copyInviteLink}
                     </span>
@@ -621,6 +728,94 @@ export function ChessPage() {
                 ) : null}
               </div>
             ) : null}
+
+            {/* Move history & replay controls */}
+            <div className="rounded-2xl border border-dark-outline-variant bg-dark-surface-low p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-dark-on-surface-variant">
+                  Coups ({activeStepIdx}/{liveStepIdx})
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={activeStepIdx <= 0}
+                    onClick={() => setViewStepIdx(0)}
+                    aria-label="Premier coup"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-dark-outline-variant bg-dark-surface text-dark-on-surface disabled:opacity-35"
+                  >
+                    <ChevronsLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeStepIdx <= 0}
+                    onClick={() => setViewStepIdx(Math.max(0, activeStepIdx - 1))}
+                    aria-label="Coup précédent"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-dark-outline-variant bg-dark-surface text-dark-on-surface disabled:opacity-35"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeStepIdx >= liveStepIdx}
+                    onClick={() => {
+                      const next = activeStepIdx + 1;
+                      setViewStepIdx(next >= liveStepIdx ? null : next);
+                    }}
+                    aria-label="Coup suivant"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-dark-outline-variant bg-dark-surface text-dark-on-surface disabled:opacity-35"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isReviewingPast}
+                    onClick={() => setViewStepIdx(null)}
+                    aria-label="Revenir en direct"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-dark-outline-variant bg-dark-surface text-dark-on-surface disabled:opacity-35"
+                  >
+                    <ChevronsRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {isReviewingPast ? (
+                <button
+                  type="button"
+                  onClick={() => setViewStepIdx(null)}
+                  className="mt-2 w-full rounded-full bg-dark-tertiary/20 py-1.5 font-mono text-[11px] font-semibold text-dark-tertiary"
+                >
+                  Revenir au coup en cours
+                </button>
+              ) : null}
+
+              {historySteps.length > 1 ? (
+                <div className="mt-2.5 flex max-h-24 flex-wrap gap-1 overflow-y-auto pr-1">
+                  {historySteps.slice(1).map((step, i) => {
+                    const stepIdx = i + 1;
+                    const moveNum = Math.floor(i / 2) + 1;
+                    const isWhiteMove = i % 2 === 0;
+                    const active = stepIdx === activeStepIdx;
+                    return (
+                      <button
+                        key={stepIdx}
+                        type="button"
+                        onClick={() =>
+                          setViewStepIdx(stepIdx === liveStepIdx ? null : stepIdx)
+                        }
+                        className={`rounded-md px-2 py-0.5 font-mono text-xs transition-colors ${
+                          active
+                            ? 'bg-dark-primary font-semibold text-dark-on-primary'
+                            : 'bg-dark-surface text-dark-on-surface-variant hover:text-dark-on-surface'
+                        }`}
+                      >
+                        {isWhiteMove ? `${moveNum}. ` : ''}
+                        {step.san}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
 
             {isFinished ? (
               <div className="rounded-2xl border border-dark-tertiary/40 bg-dark-tertiary/10 p-4 text-center">
